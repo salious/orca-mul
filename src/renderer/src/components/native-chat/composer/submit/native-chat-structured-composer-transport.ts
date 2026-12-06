@@ -55,6 +55,8 @@ export type NativeChatStructuredComposerTransport = {
   commandsChecking?: boolean
   /** False when the agent takes no image input, as its host registered it. */
   acceptsImages?: boolean
+  /** A text-only external transport has no runtime on which to stage local files. */
+  supportsAttachments?: boolean
   /** The session's context usage; null until the journal can state it. */
   contextUsage?: StructuredAgentContextUsage | null
   /** The agent's guess at the next prompt, absent while a queued message will be sent next. */
@@ -84,6 +86,7 @@ export type NativeChatStructuredComposerTransport = {
   sessionId: string
   attachmentStagingScope?: string
   /** Owning runtime for that report; null is the local runtime. */
+  workspaceLabel?: string
   runtimeEnvironmentId: string | null
   /** The host has not confirmed this chat: session uploads wait for publication. */
   sessionPending?: boolean

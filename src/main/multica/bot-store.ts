@@ -16,6 +16,7 @@ import type { MulticaAuth } from './client'
 type SavedChat = MulticaItem & { session?: string; reserving?: boolean }
 
 type SavedBot = MulticaBot & {
+  greetingMessageId?: string
   origin: string
   userId: string
   chats: SavedChat[]
@@ -165,9 +166,11 @@ export function setManualUnread(id: string, unread: boolean): Promise<void> {
     findBot(state, id).manualUnread = unread
   })
 }
-export function finishGreeting(id: string): Promise<void> {
+export function finishGreeting(id: string, messageId?: string): Promise<void> {
   return update((state) => {
-    delete findBot(state, id).greetingPending
+    const bot = findBot(state, id)
+    bot.greetingMessageId = messageId
+    delete bot.greetingPending
   })
 }
 export function reserveSession(id: string, chatId: string, reserving = true): Promise<void> {
@@ -184,7 +187,7 @@ export function unlink(id: string): Promise<void> {
 export function newChat(id: string): Promise<MulticaItem> {
   return update((state) => {
     const bot = findBot(state, id)
-    const chat = { id: randomUUID(), name: String(bot.chats.length + 1) }
+    const chat = { id: randomUUID(), name: '' }
     bot.chats.push(chat)
     return chat
   })

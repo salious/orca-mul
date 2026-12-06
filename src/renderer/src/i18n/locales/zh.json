@@ -1,9 +1,9 @@
 {
   "multica": {
+    "actions": "Bot 操作",
     "openHome": "打开 Bot",
     "selectHome": "请在侧栏选择 Bot。",
     "browserLogin": "在浏览器中授权",
-    "stop": "停止",
     "issueDraft": "议题标题或评论",
     "createIssue": "创建议题",
     "commented": "已添加评论",
@@ -16,9 +16,7 @@
     "alias": "Bot 名称",
     "server": "Multica 服务地址",
     "create": "创建 Bot",
-    "you": "你",
     "message": "消息",
-    "send": "发送",
     "issue": "工作区工单",
     "previous": "上一页",
     "next": "下一页",

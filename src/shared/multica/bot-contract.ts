@@ -10,7 +10,12 @@ export type MulticaBot = {
   avatar?: string | null
 }
 export type MulticaDirectory = { connection: MulticaConnection | null; bots: MulticaBot[] }
-export type MulticaMessage = { id: string; role: string; content: string }
+export type MulticaMessage = {
+  id: string
+  role: string
+  content: string
+  created_at?: string
+}
 export type MulticaCursor = { created_at: string; id: string }
 export type MulticaPage = { messages: MulticaMessage[]; next_cursor?: MulticaCursor | null }
 export type MulticaApi = {

@@ -106,7 +106,11 @@ test(
         if (req.method === 'POST' && !submissions.has(body.submission_id)) {
           submissions.add(body.submission_id)
           messages.push(
-            { id: randomUUID(), role: 'user', content: body.content },
+            {
+              id: randomUUID(),
+              role: 'user',
+              content: body.content
+            },
             {
               id: randomUUID(),
               role: 'assistant',
@@ -115,7 +119,7 @@ test(
           )
           running = messages.length > 2
         }
-        return json(messages)
+        return json(req.method === 'POST' ? { message_id: messages.at(-2)?.id } : messages)
       }
       if (path === `tasks/${task}/cancel`) {
         running = false
@@ -188,14 +192,22 @@ test(
       await page.getByLabel('Multica agent', { exact: true }).selectOption(agent.id)
       await expect(page.getByLabel('Bot name', { exact: true })).toHaveValue('Harbor')
       await page.getByRole('button', { name: 'Create bot', exact: true }).click()
-      await expect(page.getByRole('heading', { name: 'Harbor' })).toBeVisible()
+      await expect(page.getByRole('tab', { name: 'Home' })).toBeVisible()
       await expect(page.getByText('Welcome from Harbor', { exact: true })).toBeVisible()
-      await page.getByRole('textbox', { name: 'Message', exact: true }).fill('Fixture request')
-      await page.getByRole('textbox', { name: 'Message', exact: true }).press('Enter')
+      const nativeChat = page.locator('[data-native-chat-root][data-multica-chat]')
+      const editor = nativeChat.locator('[contenteditable="true"]').first()
+      await expect(nativeChat.locator('[data-native-chat-transcript-column]')).toBeVisible()
+      await expect(page.getByRole('button', { name: 'Remove from Orca' })).toHaveCount(0)
+      await editor.fill('Fixture request')
+      await editor.press('Enter')
       await expect(page.getByText('Remote reply', { exact: true })).toBeVisible()
-      await page.getByRole('button', { name: 'Stop', exact: true }).click()
+      const transcript = nativeChat.locator('[data-native-chat-transcript-column]')
+      await expect(transcript).toContainText(/Welcome from Harbor.*Fixture request.*Remote reply/s)
+      await expect(transcript).not.toContainText('Please introduce yourself briefly')
+      await nativeChat.getByRole('button', { name: /stop/i }).first().click()
       await expect.poll(() => running).toBe(false)
-      await page.getByRole('button', { name: 'Choose an issue' }).click()
+      await page.getByRole('button', { name: 'Bot actions' }).click()
+      await page.getByRole('menuitem', { name: 'Choose an issue' }).click()
       await page.getByRole('textbox', { name: 'Issue title or comment' }).fill('From Orca')
       await page.getByRole('button', { name: 'Create issue' }).click()
       await expect(page.getByLabel('Workspace issue')).toHaveValue(issue.id)
@@ -204,8 +216,13 @@ test(
       await expect.poll(() => comment).toBe('Hello from Orca')
       await page.getByRole('button', { name: 'Assign to bot' }).click()
       await expect.poll(() => assigned).toBe(agent.id)
+      await page.keyboard.press('Escape')
       await expect.poll(() => authorizedSocket).toBe(true)
-      messages.push({ id: randomUUID(), role: 'assistant', content: 'From Multica web' })
+      messages.push({
+        id: randomUUID(),
+        role: 'assistant',
+        content: 'From Multica web\n\n- First item\n- Second item'
+      })
       for (const socket of sockets.clients) {
         socket.send(
           JSON.stringify({ type: 'chat:message', payload: { chat_session_id: session.id } })
@@ -214,6 +231,37 @@ test(
       await expect(page.getByText('From Multica web', { exact: true })).toBeVisible({
         timeout: 5000
       })
+      await editor.press(process.platform === 'darwin' ? 'Meta+f' : 'Control+f')
+      const find = nativeChat.getByRole('textbox', { name: 'Find in chat' })
+      await expect(find).toBeVisible()
+      await find.fill('Remote reply')
+      await nativeChat
+        .getByRole('search')
+        .getByRole('button', { name: 'Close', exact: true })
+        .click()
+      await expect(find).toBeHidden()
+      await editor.fill('A draft for Home')
+      await editor.press('Shift+Enter')
+      await editor.press('x')
+      await expect(editor).toContainText('x')
+      await page.getByRole('button', { name: 'New conversation' }).click()
+      await expect(page.getByRole('tab', { name: 'New chat' })).toHaveAttribute(
+        'aria-selected',
+        'true'
+      )
+      await expect(editor).not.toContainText('A draft for Home')
+      await editor.fill('A separate draft')
+      await page.getByRole('button', { name: 'Close tab New chat' }).click()
+      await expect(editor).toContainText('A draft for Home')
+      await page.getByRole('button', { name: 'Bot actions' }).click()
+      await page.getByRole('menuitem', { name: 'New chat' }).click()
+      await expect(editor).toContainText('A separate draft')
+      await page.getByRole('tab', { name: 'Home', exact: true }).click()
+      await editor.fill('')
+      await expect(
+        transcript.getByRole('listitem').filter({ hasText: 'Second item' })
+      ).toBeVisible()
+      await page.screenshot({ path: testInfo.outputPath('multica-native-home.png') })
       await restart.close(electronApp)
       const reopened = await restart.launch()
       electronApp = reopened.app

@@ -1,9 +1,9 @@
 {
   "multica": {
+    "actions": "Bot işlemleri",
     "openHome": "Botu aç",
     "selectHome": "Kenar çubuğundan bir bot seçin.",
     "browserLogin": "Tarayıcıda yetkilendir",
-    "stop": "Durdur",
     "issueDraft": "İş başlığı veya yorum",
     "createIssue": "İş oluştur",
     "commented": "Yorum eklendi",
@@ -16,9 +16,7 @@
     "alias": "Bot adı",
     "server": "Multica sunucusu",
     "create": "Bot oluştur",
-    "you": "Siz",
     "message": "Mesaj",
-    "send": "Gönder",
     "issue": "Çalışma alanı görevi",
     "previous": "Önceki",
     "next": "Sonraki",

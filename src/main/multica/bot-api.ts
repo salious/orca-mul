@@ -73,13 +73,14 @@ export const multicaBots: Omit<MulticaApi, 'onChanged'> = {
       if (!bot.greetingPending) {
         return
       }
-      await multicaBots.send(
+      const receipt = await sendMessage(
         id,
         id,
         'Please introduce yourself briefly and explain how you can help.',
         id
       )
-      await finishGreeting(id)
+      const parsed = z.object({ message_id: z.uuid() }).safeParse(receipt)
+      await finishGreeting(id, parsed.success ? parsed.data.message_id : undefined)
     })().finally(() => greetings.delete(id))
     greetings.set(id, pending)
     return pending
@@ -143,7 +144,14 @@ export const multicaBots: Omit<MulticaApi, 'onChanged'> = {
       return []
     }
     return z
-      .array(z.object({ id: z.uuid(), role: z.string(), content: z.string() }))
+      .array(
+        z.object({
+          id: z.uuid(),
+          role: z.string(),
+          content: z.string(),
+          created_at: z.string().optional()
+        })
+      )
       .parse(
         await multicaRequest(
           await account(bot),
@@ -153,25 +161,7 @@ export const multicaBots: Omit<MulticaApi, 'onChanged'> = {
       )
   },
   async send(id, chatId, message, submission) {
-    const content = z.string().trim().min(1).parse(message)
-    const submissionId = z.uuid().parse(submission)
-    savedChat(await binding(id), chatId)
-    const session = await sessionFor(
-      id,
-      chatId,
-      submission === id ? (await binding(id)).name : content.slice(0, 80)
-    )
-    const bot = await binding(id)
-    await multicaRequest(
-      await account(bot),
-      `chat/sessions/${session}/messages`,
-      bot.workspace.id,
-      'POST',
-      {
-        content,
-        submission_id: submissionId
-      }
-    )
+    await sendMessage(id, chatId, message, submission)
   },
   async issues(id, offset) {
     const bot = await binding(id)
@@ -234,4 +224,26 @@ export const multicaBots: Omit<MulticaApi, 'onChanged'> = {
       ? [response.run_outcome.status, response.run_outcome.reason_code].filter(Boolean).join(' · ')
       : 'Assignment saved'
   }
+}
+
+async function sendMessage(id: string, chatId: string, message: string, submission: string) {
+  const content = z.string().trim().min(1).parse(message)
+  const submissionId = z.uuid().parse(submission)
+  savedChat(await binding(id), chatId)
+  const session = await sessionFor(
+    id,
+    chatId,
+    submission === id ? (await binding(id)).name : content.slice(0, 80)
+  )
+  const bot = await binding(id)
+  return multicaRequest(
+    await account(bot),
+    `chat/sessions/${session}/messages`,
+    bot.workspace.id,
+    'POST',
+    {
+      content,
+      submission_id: submissionId
+    }
+  )
 }

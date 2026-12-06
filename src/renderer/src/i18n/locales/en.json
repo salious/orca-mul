@@ -1,9 +1,9 @@
 {
   "multica": {
+    "actions": "Bot actions",
     "openHome": "Open bot",
     "selectHome": "Select a bot in the sidebar.",
     "browserLogin": "Authorize in browser",
-    "stop": "Stop",
     "issueDraft": "Issue title or comment",
     "createIssue": "Create issue",
     "commented": "Comment added",
@@ -16,9 +16,7 @@
     "create": "Create bot",
     "chat": "Conversation",
     "newChat": "New conversation",
-    "you": "You",
     "message": "Message",
-    "send": "Send",
     "issue": "Workspace issue",
     "previous": "Previous",
     "next": "Next",

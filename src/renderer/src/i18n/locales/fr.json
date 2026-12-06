@@ -1,9 +1,9 @@
 {
   "multica": {
+    "actions": "Actions du bot",
     "openHome": "Ouvrir le bot",
     "selectHome": "Sélectionnez un bot dans la barre latérale.",
     "browserLogin": "Autoriser dans le navigateur",
-    "stop": "Arrêter",
     "issueDraft": "Titre du ticket ou commentaire",
     "createIssue": "Créer un ticket",
     "commented": "Commentaire ajouté",
@@ -16,9 +16,7 @@
     "alias": "Nom du bot",
     "server": "Serveur Multica",
     "create": "Créer le bot",
-    "you": "Vous",
     "message": "Message",
-    "send": "Envoyer",
     "issue": "Ticket de l’espace de travail",
     "previous": "Précédent",
     "next": "Suivant",

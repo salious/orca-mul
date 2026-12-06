@@ -1,9 +1,9 @@
 {
   "multica": {
+    "actions": "Bot の操作",
     "openHome": "Bot を開く",
     "selectHome": "サイドバーで Bot を選択してください。",
     "browserLogin": "ブラウザーで認証",
-    "stop": "停止",
     "issueDraft": "課題のタイトルまたはコメント",
     "createIssue": "課題を作成",
     "commented": "コメントを追加しました",
@@ -16,9 +16,7 @@
     "alias": "ボット名",
     "server": "Multica サーバー",
     "create": "ボットを作成",
-    "you": "あなた",
     "message": "メッセージ",
-    "send": "送信",
     "issue": "ワークスペースの課題",
     "previous": "前へ",
     "next": "次へ",

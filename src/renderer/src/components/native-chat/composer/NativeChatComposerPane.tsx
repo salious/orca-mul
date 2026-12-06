@@ -111,7 +111,9 @@ export const NativeChatComposerPane = forwardRef<ComposerHandle, C.NativeChatCom
     const [hasPty, disabled] = structuredTransport
       ? [true, !canSend || unavailableHint !== undefined]
       : [targetPtyId !== null, targetPtyId === null || !canSend || inputOwnedByCard]
+    const attachmentsUnavailable = structuredTransport?.supportsAttachments === false
     const attachDisabled =
+      attachmentsUnavailable ||
       disabled ||
       (structuredTransport?.runtime === 'remote' && structuredTransport.sessionPending === true)
 
@@ -151,7 +153,7 @@ export const NativeChatComposerPane = forwardRef<ComposerHandle, C.NativeChatCom
       acceptsImages: structuredTransport?.acceptsImages !== false,
       imageReferences: Boolean(structuredTransport),
       caret,
-      disabled,
+      disabled: disabled || attachmentsUnavailable,
       isComposing: imeEnterGesture.isComposing,
       resolveTarget,
       textareaRef,
@@ -169,7 +171,7 @@ export const NativeChatComposerPane = forwardRef<ComposerHandle, C.NativeChatCom
       terminalTabId,
       structuredWorktreeId: structuredTransport?.worktreeId,
       structuredSession: structuredTransport,
-      disabled,
+      disabled: disabled || attachmentsUnavailable,
       attachResolvedPaths,
       pendingChips: attachments.pendingChips,
       setNotice

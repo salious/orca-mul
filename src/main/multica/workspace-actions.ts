@@ -107,9 +107,16 @@ export async function page(id: string, chatId: string, before?: MulticaCursor) {
     query.set('before_created_at', before.created_at)
     query.set('before_id', before.id)
   }
-  return z
+  const result = z
     .object({
-      messages: z.array(z.object({ id: z.uuid(), role: z.string(), content: z.string() })),
+      messages: z.array(
+        z.object({
+          id: z.uuid(),
+          role: z.string(),
+          content: z.string(),
+          created_at: z.string().optional()
+        })
+      ),
       next_cursor: z.object({ created_at: z.string(), id: z.uuid() }).nullish()
     })
     .parse(
@@ -119,4 +126,5 @@ export async function page(id: string, chatId: string, before?: MulticaCursor) {
         bot.workspace.id
       )
     )
+  return { ...result, messages: result.messages.filter((row) => row.id !== bot.greetingMessageId) }
 }

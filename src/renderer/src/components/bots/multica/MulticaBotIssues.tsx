@@ -23,7 +23,6 @@ export function MulticaBotIssues({
   setError: (message: string) => void
 }): React.JSX.Element {
   const t = useTranslate()
-  const [showIssues, setShowIssues] = useState(false)
   const [issues, setIssues] = useState<MulticaItem[]>([])
   const [offset, setOffset] = useState(0)
   const [issue, setIssue] = useState('')
@@ -31,9 +30,6 @@ export function MulticaBotIssues({
   const [revision, setRevision] = useState(0)
   const [outcome, setOutcome] = useState('')
   useEffect(() => {
-    if (!showIssues) {
-      return
-    }
     let timer: ReturnType<typeof setTimeout>
     const off = api.onChanged((id) => {
       if (id === bot.workspace.id) {
@@ -45,11 +41,8 @@ export function MulticaBotIssues({
       off()
       clearTimeout(timer)
     }
-  }, [api, bot.workspace.id, showIssues])
+  }, [api, bot.workspace.id])
   useEffect(() => {
-    if (!showIssues) {
-      return
-    }
     let current = true
     void api
       .issues(bot.id, offset)
@@ -66,14 +59,14 @@ export function MulticaBotIssues({
     return () => {
       current = false
     }
-  }, [api, bot.id, offset, showIssues, revision, setError])
+  }, [api, bot.id, offset, revision, setError])
   function page(next: number): void {
     setIssues([])
     setIssue('')
     setOutcome('')
     setOffset(next)
   }
-  return showIssues ? (
+  return (
     <div className="grid gap-2">
       <MulticaChoice
         label={t('multica.issue', 'Workspace issue')}
@@ -170,9 +163,5 @@ export function MulticaBotIssues({
         </p>
       )}
     </div>
-  ) : (
-    <Button variant="outline" onClick={() => setShowIssues(true)}>
-      {t('multica.chooseIssue', 'Choose an issue')}
-    </Button>
   )
 }
