@@ -1,5 +1,13 @@
 {
   "multica": {
+    "openHome": "Открыть бота",
+    "selectHome": "Выберите бота на боковой панели.",
+    "browserLogin": "Авторизоваться в браузере",
+    "stop": "Остановить",
+    "issueDraft": "Заголовок задачи или комментарий",
+    "createIssue": "Создать задачу",
+    "commented": "Комментарий добавлен",
+    "addComment": "Добавить комментарий",
     "orcaAgent": "Агент Orca",
     "existing": "Существующий агент Multica",
     "disconnect": "Отключить",
@@ -7,9 +15,7 @@
     "agent": "Агент Multica",
     "alias": "Имя бота",
     "server": "Сервер Multica",
-    "token": "Личный токен доступа",
     "create": "Создать бота",
-    "connect": "Подключиться к Multica",
     "you": "Вы",
     "message": "Сообщение",
     "send": "Отправить",

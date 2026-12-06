@@ -1,5 +1,13 @@
 {
   "multica": {
+    "openHome": "打开 Bot",
+    "selectHome": "请在侧栏选择 Bot。",
+    "browserLogin": "在浏览器中授权",
+    "stop": "停止",
+    "issueDraft": "议题标题或评论",
+    "createIssue": "创建议题",
+    "commented": "已添加评论",
+    "addComment": "添加评论",
     "orcaAgent": "Orca 智能体",
     "existing": "Multica 已有智能体",
     "disconnect": "断开连接",
@@ -7,9 +15,7 @@
     "agent": "Multica 智能体",
     "alias": "Bot 名称",
     "server": "Multica 服务地址",
-    "token": "个人访问令牌",
     "create": "创建 Bot",
-    "connect": "连接 Multica",
     "you": "你",
     "message": "消息",
     "send": "发送",

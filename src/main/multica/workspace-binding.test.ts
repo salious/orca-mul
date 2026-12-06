@@ -5,6 +5,9 @@ import { join } from 'node:path'
 import { afterEach, expect, it, vi } from 'vitest'
 import { multicaBots as api } from './bot-api'
 
+vi.mock('electron', () => ({
+  net: { fetch: (...args: Parameters<typeof fetch>) => fetch(...args) }
+}))
 const profile = vi.hoisted(() => ({ path: '' }))
 vi.mock('../../shared/app-lifecycle/app-environment', () => ({
   getAppEnvironment: () => ({ getPath: () => profile.path })
@@ -35,6 +38,7 @@ it('keeps same-name agents, concurrent first sends, restored sessions and assign
   const sessions: { id: string; workspace_id: string; agent_id: string }[] = []
   const sent: string[][] = []
   const issueId = randomUUID()
+  let loseSessionReply = false
   let assignments = 0
   vi.stubGlobal('fetch', async (url: string, init: RequestInit) => {
     const path = new URL(url).pathname
@@ -55,8 +59,20 @@ it('keeps same-name agents, concurrent first sends, restored sessions and assign
       return Response.json(agents.filter((a) => a.workspace_id === workspace))
     }
     if (path === '/api/chat/sessions') {
-      const session = { id: randomUUID(), workspace_id: workspace, agent_id: body.agent_id }
+      if (init.method === 'GET') {
+        return Response.json(sessions.filter((row) => row.workspace_id === workspace))
+      }
+      const session = {
+        id: randomUUID(),
+        workspace_id: workspace,
+        agent_id: body.agent_id,
+        title: body.title
+      }
       sessions.push(session)
+      if (loseSessionReply) {
+        loseSessionReply = false
+        throw new Error('connection lost after commit')
+      }
       return Response.json(session)
     }
     if (path.includes('/messages')) {
@@ -122,4 +138,13 @@ it('keeps same-name agents, concurrent first sends, restored sessions and assign
   await expect(restored.messages(a.id, a.id)).rejects.toThrow('unavailable')
   await restored.connect(origin, 'mul_fixture')
   expect((await restored.chats(a.id)).map((c) => c.id)).toEqual([a.id, chat.id])
+  const more = await restored.newChat(a.id)
+  const submission = randomUUID()
+  loseSessionReply = true
+  const count = sessions.length
+  await expect(restored.send(a.id, more.id, 'recover session', submission)).rejects.toThrow(
+    'connection lost'
+  )
+  await restored.send(a.id, more.id, 'recover session', submission)
+  expect(sessions.length).toBe(count + 1)
 })

@@ -1,4 +1,6 @@
 import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import type { MulticaBot } from '../../../../shared/multica/bot-contract'
+import { openMulticaHome } from './multica/multica-home-navigation'
 import { Search, X } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -18,6 +20,7 @@ import { useBotSearchViewport } from './use-bot-search-viewport'
 import { setBotSidebarSearchHasQuery } from './reveal-bot-sidebar-row'
 
 // Debounce what a screen reader hears, not the filtering, so typing isn't read out letter by letter.
+const EMPTY_REMOTE_BOTS: readonly MulticaBot[] = []
 const ANNOUNCE_DELAY_MS = 400
 
 /** The Bots header's search toggle: it opens the field under the header, and closes it again. */
@@ -59,6 +62,7 @@ export function BotSidebarSearchButton({
 }
 
 type SearchPanelProps = {
+  remoteBots?: readonly MulticaBot[]
   /** The entries the list shows, in its order. */
   entries: readonly BotSearchEntry[]
   /** Every entry, filters ignored, to tell about hidden paused bots that match. */
@@ -149,6 +153,8 @@ export function BotSidebarSearchHost({
 function BotSidebarSearchPanel({
   entries,
   allEntries,
+  remoteBots = EMPTY_REMOTE_BOTS,
+  onCancel,
   botsById,
   onSelect,
   onSupersede,
@@ -209,9 +215,18 @@ function BotSidebarSearchPanel({
     inputRef.current?.focus()
   }
   const label = t('bots.search.label', 'Search bots')
+  const matches = remoteBots.filter((bot) =>
+    [bot.name, bot.workspace.name, bot.agent.name].some((value) =>
+      value.toLocaleLowerCase().includes(query.trim().toLocaleLowerCase())
+    )
+  )
+  function openRemote(id: string): void {
+    onCancel()
+    openMulticaHome(id)
+  }
   const first = result.matches[0]
   // Nothing to list: the no-match line fills the held box under the field, centered in it.
-  const empty = hasQuery && result.matches.length === 0
+  const empty = hasQuery && result.matches.length === 0 && matches.length === 0
 
   return (
     <div
@@ -258,6 +273,8 @@ function BotSidebarSearchPanel({
             event.preventDefault()
             if (first) {
               onSelect(first.entry)
+            } else if (matches[0]) {
+              openRemote(matches[0].id)
             }
           }}
         />
@@ -294,9 +311,20 @@ function BotSidebarSearchPanel({
               onSelect={onSelect}
             />
           ))}
+          {matches.map((bot) => (
+            <Button
+              variant="ghost"
+              data-bot-search-result
+              key={bot.id}
+              className="justify-start"
+              onClick={() => openRemote(bot.id)}
+            >
+              {bot.name} · {bot.workspace.name}
+            </Button>
+          ))}
           {/* The message wraps rather than truncates, so a long translation at the narrowest sidebar
               still says why the list is empty; each "· action" pair wraps as one. */}
-          {result.matches.length === 0 && result.hiddenPausedMatches === 0 ? (
+          {empty && result.hiddenPausedMatches === 0 ? (
             <div className="flex flex-wrap items-center gap-x-1 px-3 py-1 text-xs text-muted-foreground">
               <span className="min-w-0 break-words">
                 {t('bots.search.noMatches', 'No matches')}

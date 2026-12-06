@@ -1,5 +1,13 @@
 {
   "multica": {
+    "openHome": "Abrir bot",
+    "selectHome": "Selecione um bot na barra lateral.",
+    "browserLogin": "Autorizar no navegador",
+    "stop": "Parar",
+    "issueDraft": "Título ou comentário",
+    "createIssue": "Criar tarefa",
+    "commented": "Comentário adicionado",
+    "addComment": "Adicionar comentário",
     "orcaAgent": "Agente do Orca",
     "existing": "Agente existente do Multica",
     "disconnect": "Desconectar",
@@ -7,9 +15,7 @@
     "agent": "Agente do Multica",
     "alias": "Nome do bot",
     "server": "Servidor do Multica",
-    "token": "Token de acesso pessoal",
     "create": "Criar bot",
-    "connect": "Conectar ao Multica",
     "you": "Você",
     "message": "Mensagem",
     "send": "Enviar",

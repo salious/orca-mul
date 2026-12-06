@@ -1,12 +1,14 @@
+import { sessionFor } from './chat-session'
 import { z } from 'zod'
 import type { MulticaApi } from '../../shared/multica/bot-contract'
 import {
   account,
   addBinding,
+  finishGreeting,
+  rename,
   refreshAgent,
   binding,
   directory,
-  saveSession,
   newChat,
   savedChat,
   setAccount,
@@ -14,43 +16,20 @@ import {
 } from './bot-store'
 import { agents, agentRecord, item, multicaOrigin, multicaRequest, workspaces } from './client'
 
-const sessions = new Map<string, Promise<string>>()
-function sessionFor(id: string, chatId: string, title: string): Promise<string> {
-  const active = sessions.get(chatId)
-  if (active) {
-    return active
-  }
-  const pending = (async () => {
-    const bot = await binding(id)
-    const chat = savedChat(bot, chatId)
-    if (chat.session) {
-      return chat.session
-    }
-    const result = await multicaRequest(
-      await account(bot),
-      'chat/sessions',
-      bot.workspace.id,
-      'POST',
-      {
-        agent_id: bot.agent.id,
-        title
-      }
-    )
-    const session = z
-      .object({
-        id: z.uuid(),
-        agent_id: z.literal(bot.agent.id),
-        workspace_id: z.literal(bot.workspace.id)
-      })
-      .parse(result)
-    await saveSession(id, chatId, session.id, title)
-    return session.id
-  })().finally(() => sessions.delete(chatId))
-  sessions.set(chatId, pending)
-  return pending
-}
+import { browserLogin, cancelBrowserLogin } from './browser-login'
 
-export const multicaBots: MulticaApi = {
+import { page, activity, setUnread, markRead, createIssue, commentIssue } from './workspace-actions'
+
+const greetings = new Map<string, Promise<void>>()
+export const multicaBots: Omit<MulticaApi, 'onChanged'> = {
+  page,
+  activity,
+  setUnread,
+  markRead,
+  createIssue,
+  commentIssue,
+  browserLogin,
+  cancelLogin: cancelBrowserLogin,
   async directory() {
     return directory()
   },
@@ -73,7 +52,8 @@ export const multicaBots: MulticaApi = {
   async agents(connection, workspace) {
     return agents(await account(connection), workspace)
   },
-  async bind(connection, workspaceId, agentId, alias) {
+  rename,
+  async bind(connection, workspaceId, agentId, alias, avatar) {
     const auth = await account(connection)
     const [spaces, available] = await Promise.all([workspaces(auth), agents(auth, workspaceId)])
     const workspace = spaces.find((w) => w.id === workspaceId)
@@ -81,7 +61,53 @@ export const multicaBots: MulticaApi = {
     if (!workspace || !agent) {
       throw new Error('The selected workspace or agent is no longer available.')
     }
-    return addBinding(auth, { workspace, agent, name: alias.trim() || agent.name })
+    return addBinding(auth, { workspace, agent, name: alias.trim() || agent.name, avatar })
+  },
+  async greet(id) {
+    const active = greetings.get(id)
+    if (active) {
+      return active
+    }
+    const pending = (async () => {
+      const bot = await binding(id)
+      if (!bot.greetingPending) {
+        return
+      }
+      await multicaBots.send(
+        id,
+        id,
+        'Please introduce yourself briefly and explain how you can help.',
+        id
+      )
+      await finishGreeting(id)
+    })().finally(() => greetings.delete(id))
+    greetings.set(id, pending)
+    return pending
+  },
+  async pending(id, chatId) {
+    const bot = await binding(id)
+    const { session } = savedChat(bot, chatId)
+    if (!session) {
+      return null
+    }
+    const row = z
+      .object({ task_id: z.uuid().optional(), status: z.string().optional() })
+      .parse(
+        await multicaRequest(
+          await account(bot),
+          `chat/sessions/${session}/pending-task`,
+          bot.workspace.id
+        )
+      )
+    return row.task_id && row.status ? { id: row.task_id, status: row.status } : null
+  },
+  async stop(id, chat, task) {
+    const bot = await binding(id)
+    const head = await multicaBots.pending(id, chat)
+    if (head?.id !== task) {
+      return
+    }
+    await multicaRequest(await account(bot), `tasks/${task}/cancel`, bot.workspace.id, 'POST', {})
   },
   async refresh(id) {
     const bot = await binding(id)
@@ -130,7 +156,11 @@ export const multicaBots: MulticaApi = {
     const content = z.string().trim().min(1).parse(message)
     const submissionId = z.uuid().parse(submission)
     savedChat(await binding(id), chatId)
-    const session = await sessionFor(id, chatId, content.slice(0, 80))
+    const session = await sessionFor(
+      id,
+      chatId,
+      submission === id ? (await binding(id)).name : content.slice(0, 80)
+    )
     const bot = await binding(id)
     await multicaRequest(
       await account(bot),
@@ -153,7 +183,10 @@ export const multicaBots: MulticaApi = {
             id: z.uuid(),
             workspace_id: z.uuid(),
             identifier: z.string(),
-            title: z.string()
+            title: z.string(),
+            status_name: z.string().optional(),
+            status: z.string().optional(),
+            assignee_id: z.string().nullish()
           })
         )
       })
@@ -162,7 +195,16 @@ export const multicaBots: MulticaApi = {
       )
     return rows.issues
       .filter((i) => i.workspace_id === bot.workspace.id)
-      .map((i) => ({ id: i.id, name: `${i.identifier} · ${i.title}` }))
+      .map((i) => ({
+        id: i.id,
+        name: [
+          `${i.identifier} · ${i.title}`,
+          i.status_name || i.status,
+          i.assignee_id === bot.agent.id ? bot.agent.name : null
+        ]
+          .filter(Boolean)
+          .join(' · ')
+      }))
   },
   async assign(id, issueId) {
     const bot = await binding(id)

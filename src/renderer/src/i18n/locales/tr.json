@@ -1,5 +1,13 @@
 {
   "multica": {
+    "openHome": "Botu aç",
+    "selectHome": "Kenar çubuğundan bir bot seçin.",
+    "browserLogin": "Tarayıcıda yetkilendir",
+    "stop": "Durdur",
+    "issueDraft": "İş başlığı veya yorum",
+    "createIssue": "İş oluştur",
+    "commented": "Yorum eklendi",
+    "addComment": "Yorum ekle",
     "orcaAgent": "Orca aracısı",
     "existing": "Mevcut Multica aracısı",
     "disconnect": "Bağlantıyı kes",
@@ -7,9 +15,7 @@
     "agent": "Multica aracısı",
     "alias": "Bot adı",
     "server": "Multica sunucusu",
-    "token": "Kişisel erişim belirteci",
     "create": "Bot oluştur",
-    "connect": "Multica’ya bağlan",
     "you": "Siz",
     "message": "Mesaj",
     "send": "Gönder",

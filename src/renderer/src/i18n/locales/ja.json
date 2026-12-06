@@ -1,5 +1,13 @@
 {
   "multica": {
+    "openHome": "Bot を開く",
+    "selectHome": "サイドバーで Bot を選択してください。",
+    "browserLogin": "ブラウザーで認証",
+    "stop": "停止",
+    "issueDraft": "課題のタイトルまたはコメント",
+    "createIssue": "課題を作成",
+    "commented": "コメントを追加しました",
+    "addComment": "コメントを追加",
     "orcaAgent": "Orca Agent",
     "existing": "既存の Multica Agent",
     "disconnect": "接続を解除",
@@ -7,9 +15,7 @@
     "agent": "Multica Agent",
     "alias": "ボット名",
     "server": "Multica サーバー",
-    "token": "個人用アクセストークン",
     "create": "ボットを作成",
-    "connect": "Multica に接続",
     "you": "あなた",
     "message": "メッセージ",
     "send": "送信",

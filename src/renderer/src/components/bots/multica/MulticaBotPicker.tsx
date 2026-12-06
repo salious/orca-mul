@@ -1,10 +1,13 @@
-import React, { useEffect, useState } from 'react'
+import React, { useEffect, useRef, useState } from 'react'
+import { openCreatedBot } from '../bot-create-open'
+import { handleScreenFormSubmitKey } from '@/lib/keyboard/screen-submit-shortcut'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { useTranslate } from '@/i18n/use-translate'
 import type {
   MulticaApi,
   MulticaConnection,
+  MulticaDirectory,
   MulticaItem
 } from '../../../../../shared/multica/bot-contract'
 
@@ -25,6 +28,7 @@ export function MulticaChoice({
     <label className="grid gap-1 text-xs">
       {label}
       <select
+        aria-label={label}
         className="h-8 rounded-md border border-input bg-background px-2 text-sm"
         value={value}
         onChange={(event) => change(event.target.value)}
@@ -42,16 +46,21 @@ export function MulticaChoice({
 
 export function MulticaBotPicker({
   api,
+  avatar,
+  picture,
   close
 }: {
   api: MulticaApi
+  avatar: string | null
+  picture: React.ReactNode
   close: () => void
 }): React.JSX.Element {
   const t = useTranslate()
   const [connection, setConnection] = useState<MulticaConnection | null>(null)
   const [ready, setReady] = useState(false)
-  const [server, setServer] = useState('')
-  const [token, setToken] = useState('')
+  const [server, setServer] = useState('https://192.168.31.78:8443')
+  const authorizing = useRef(false)
+  const [bindings, setBindings] = useState<MulticaDirectory['bots']>([])
   const [spaces, setSpaces] = useState<MulticaItem[]>([])
   const [workspace, setWorkspace] = useState('')
   const [agents, setAgents] = useState<MulticaItem[]>([])
@@ -66,6 +75,8 @@ export function MulticaBotPicker({
       .then((dir) => {
         if (current) {
           setConnection(dir.connection)
+          setBindings(dir.bots)
+          setWorkspace(dir.bots.at(-1)?.workspace.id ?? '')
           setReady(true)
         }
       })
@@ -76,6 +87,9 @@ export function MulticaBotPicker({
       })
     return () => {
       current = false
+      if (authorizing.current) {
+        void api.cancelLogin()
+      }
     }
   }, [api])
   useEffect(() => {
@@ -88,6 +102,9 @@ export function MulticaBotPicker({
       .then((rows) => {
         if (current) {
           setSpaces(rows)
+          setWorkspace((prev) =>
+            rows.some((s) => s.id === prev) ? prev : rows.length === 1 ? rows[0]!.id : ''
+          )
         }
       })
       .catch((e) => {
@@ -137,18 +154,22 @@ export function MulticaBotPicker({
     setError('')
     try {
       if (connection) {
-        await api.bind(connection, workspace, agent, alias)
+        const bot = await api.bind(connection, workspace, agent, alias, avatar)
         window.dispatchEvent(new Event(MULTICA_BOTS_CHANGED))
         close()
+        await openCreatedBot(bot)
       } else {
-        const dir = await api.connect(server.trim(), token)
-        setToken('')
+        authorizing.current = true
+        const dir = await api.browserLogin(server.trim())
+        setBindings(dir.bots)
+        setWorkspace(dir.bots.at(-1)?.workspace.id ?? '')
         setConnection(dir.connection)
         window.dispatchEvent(new Event(MULTICA_BOTS_CHANGED))
       }
     } catch (e) {
       setError(String(e))
     }
+    authorizing.current = false
     setBusy(false)
   }
   async function disconnect(): Promise<void> {
@@ -165,7 +186,11 @@ export function MulticaBotPicker({
     setBusy(false)
   }
   return (
-    <form className="grid gap-3" onSubmit={(event) => void submit(event)}>
+    <form
+      onKeyDown={handleScreenFormSubmitKey}
+      className="grid gap-3"
+      onSubmit={(event) => void submit(event)}
+    >
       {connection ? (
         <>
           <div className="flex items-center justify-between gap-2 text-xs text-muted-foreground">
@@ -194,36 +219,25 @@ export function MulticaBotPicker({
             value={agent}
             change={(id) => {
               setAgent(id)
-              setAlias('')
+              setAlias(agents.find((row) => row.id === id)?.name ?? '')
             }}
           />
+          {picture}
           <label className="grid gap-1 text-xs">
             {t('multica.alias', 'Bot name')}
             <Input
+              maxLength={64}
               value={alias}
-              maxLength={80}
               placeholder={agents.find((a) => a.id === agent)?.name}
               onChange={(e) => setAlias(e.target.value)}
             />
           </label>
         </>
       ) : (
-        <>
-          <label className="grid gap-1 text-xs">
-            {t('multica.server', 'Multica server')}
-            <Input required type="url" value={server} onChange={(e) => setServer(e.target.value)} />
-          </label>
-          <label className="grid gap-1 text-xs">
-            {t('multica.token', 'Personal access token')}
-            <Input
-              required
-              type="password"
-              autoComplete="off"
-              value={token}
-              onChange={(e) => setToken(e.target.value)}
-            />
-          </label>
-        </>
+        <label className="grid gap-1 text-xs">
+          {t('multica.server', 'Multica server')}
+          <Input required type="url" value={server} onChange={(e) => setServer(e.target.value)} />
+        </label>
       )}
       {error && (
         <p role="alert" className="text-xs text-destructive">
@@ -232,11 +246,13 @@ export function MulticaBotPicker({
       )}
       <Button
         type="submit"
-        disabled={!ready || busy || (connection ? !workspace || !agent : !server || !token)}
+        disabled={!ready || busy || (connection ? !workspace || !agent : !server)}
       >
         {connection
-          ? t('multica.create', 'Create bot')
-          : t('multica.connect', 'Connect to Multica')}
+          ? bindings.some((b) => b.workspace.id === workspace && b.agent.id === agent)
+            ? t('multica.openHome', 'Open bot')
+            : t('multica.create', 'Create bot')
+          : t('multica.browserLogin', 'Authorize in browser')}
       </Button>
     </form>
   )
