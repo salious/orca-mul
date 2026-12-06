@@ -1,4 +1,28 @@
 {
+  "multica": {
+    "orcaAgent": "Orca aracısı",
+    "existing": "Mevcut Multica aracısı",
+    "disconnect": "Bağlantıyı kes",
+    "workspace": "Multica çalışma alanı",
+    "agent": "Multica aracısı",
+    "alias": "Bot adı",
+    "server": "Multica sunucusu",
+    "token": "Kişisel erişim belirteci",
+    "create": "Bot oluştur",
+    "connect": "Multica’ya bağlan",
+    "you": "Siz",
+    "message": "Mesaj",
+    "send": "Gönder",
+    "issue": "Çalışma alanı görevi",
+    "previous": "Önceki",
+    "next": "Sonraki",
+    "assign": "Bota ata",
+    "chooseIssue": "Görev seç",
+    "unlink": "Orca’dan kaldır",
+    "openIssue": "Görevi ve sonuçları görüntüle",
+    "chat": "Sohbet",
+    "newChat": "Yeni sohbet"
+  },
   "agentLaunch": {
     "connectSsh": "Bu çalışma alanının SSH ana bilgisayarına bağlanıp tekrar deneyin.",
     "sshUnavailable": "Bu SSH ana bilgisayarında aracıyı terminalde başlatma seçeneği kullanılamıyor. Çalışma alanında bir terminal açıp aracıyı orada başlatın.",

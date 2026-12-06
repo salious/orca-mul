@@ -1,3 +1,5 @@
+import { useMulticaBots } from './multica/use-multica-bots'
+import { MulticaBotRows } from './multica/MulticaBotRows'
 import React, { useCallback, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { callBotRpc } from '@/lib/bot-hosts'
 import { useFloatingProjectGroupHeaderDrag } from '@/components/sidebar/worktree-list/drag/use-floating-project-group-header-drag'
@@ -66,6 +68,7 @@ export function SidebarBotsSection({
   const t = useTranslate()
   const hasRequests = useSharedBotRequests().length > 0
   const bots = useBots()
+  const multicaBots = useMulticaBots()
   const savedCollapsed = useAppStore((s) => s.collapsedGroups.has(BOTS_GROUP_KEY))
   const toggleCollapsedGroup = useAppStore((s) => s.toggleCollapsedGroup)
   const activeWorkspaceId = useAppStore((s) =>
@@ -322,6 +325,7 @@ export function SidebarBotsSection({
             )}
           >
             {/* Shares offered to this account sit first, where each agent will join the list. */}
+            {collapsed ? null : <MulticaBotRows bots={multicaBots} />}
             {collapsed ? null : <SharedBotRequestRows />}
             {/* A room kept after its last bot went still lists, so it can be opened or deleted. */}
             {savedEntries.length > 0 && entries.length === 0 ? (
@@ -331,7 +335,7 @@ export function SidebarBotsSection({
                 </div>
               )
             ) : entries.length === 0 ? (
-              collapsed || hasRequests || !knownNoBot ? null : (
+              collapsed || hasRequests || multicaBots.length > 0 || !knownNoBot ? null : (
                 <SidebarBotsEmptyState onNewBot={openNewBot} />
               )
             ) : collapsed ? null : (

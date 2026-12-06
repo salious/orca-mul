@@ -1,3 +1,4 @@
+import type { MulticaApi } from '../shared/multica/bot-contract'
 import type {
   AntigravityAccountsApi,
   ClaudeAccountsApi,
@@ -154,6 +155,7 @@ export type PreloadApi = {
   computerUsePermissions: ComputerUsePermissionsApi
   shell: ShellApi
   botChanges: BotChangesApi
+  multicaBots?: MulticaApi
   googleSetup: GoogleSetupApi
   slackHandOff: SlackHandOffApi
   sharedBotHosts: SharedBotHostsApi

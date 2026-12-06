@@ -1,4 +1,28 @@
 {
+  "multica": {
+    "orcaAgent": "Orca Agent",
+    "existing": "既存の Multica Agent",
+    "disconnect": "接続を解除",
+    "workspace": "Multica ワークスペース",
+    "agent": "Multica Agent",
+    "alias": "ボット名",
+    "server": "Multica サーバー",
+    "token": "個人用アクセストークン",
+    "create": "ボットを作成",
+    "connect": "Multica に接続",
+    "you": "あなた",
+    "message": "メッセージ",
+    "send": "送信",
+    "issue": "ワークスペースの課題",
+    "previous": "前へ",
+    "next": "次へ",
+    "assign": "ボットに割り当て",
+    "chooseIssue": "課題を選択",
+    "unlink": "Orca から削除",
+    "openIssue": "課題と実行結果を表示",
+    "chat": "会話",
+    "newChat": "新しい会話"
+  },
   "agentLaunch": {
     "connectSsh": "このワークスペースのSSHホストに接続してから、もう一度お試しください。",
     "sshUnavailable": "この SSH ホストではターミナル起動を利用できません。ワークスペースでターミナルを開き、そこで Agent を起動してください。",

@@ -57,6 +57,7 @@ import { developerPermissionsApi } from './api/desktop-permissions/developer-per
 import { computerUsePermissionsApi } from './api/desktop-permissions/computer-use-permissions-bridge'
 import { shellApi } from './api/terminal/shell-bridge'
 import { botChangesApi } from './api/bot-changes-bridge'
+import { multicaBotApi } from './api/multica-bot-bridge'
 import { googleSetupApi } from './api/google-setup-bridge'
 import { slackHandOffApi } from './api/slack-hand-off-bridge'
 import { sharedBotHostsApi } from './api/shared-bot-hosts-bridge'
@@ -176,6 +177,7 @@ const api = {
   computerUsePermissions: computerUsePermissionsApi,
   shell: shellApi,
   botChanges: botChangesApi,
+  multicaBots: multicaBotApi,
   googleSetup: googleSetupApi,
   slackHandOff: slackHandOffApi,
   sharedBotHosts: sharedBotHostsApi,

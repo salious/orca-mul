@@ -1,4 +1,28 @@
 {
+  "multica": {
+    "orcaAgent": "Agente de Orca",
+    "existing": "Agente existente de Multica",
+    "disconnect": "Desconectar",
+    "workspace": "Espacio de trabajo de Multica",
+    "agent": "Agente de Multica",
+    "alias": "Nombre del bot",
+    "server": "Servidor de Multica",
+    "token": "Token de acceso personal",
+    "create": "Crear bot",
+    "connect": "Conectar con Multica",
+    "you": "Tú",
+    "message": "Mensaje",
+    "send": "Enviar",
+    "issue": "Incidencia del espacio de trabajo",
+    "previous": "Anterior",
+    "next": "Siguiente",
+    "assign": "Asignar al bot",
+    "chooseIssue": "Elegir incidencia",
+    "unlink": "Quitar de Orca",
+    "openIssue": "Ver incidencia y resultados",
+    "chat": "Conversación",
+    "newChat": "Nueva conversación"
+  },
   "agentLaunch": {
     "connectSsh": "Conéctate al host SSH de este espacio de trabajo e inténtalo de nuevo.",
     "sshUnavailable": "El inicio en terminal no está disponible en este host SSH. Abre un terminal en el espacio de trabajo e inicia el agente allí.",
