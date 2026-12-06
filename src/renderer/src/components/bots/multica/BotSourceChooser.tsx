@@ -5,9 +5,13 @@ import { MulticaBotPicker } from './MulticaBotPicker'
 
 export function BotSourceChooser({
   enabled,
+  avatar,
+  picture,
   close,
   children
 }: {
+  avatar: string | null
+  picture: React.ReactNode
   enabled: boolean
   close: () => void
   children: React.ReactNode
@@ -38,7 +42,11 @@ export function BotSourceChooser({
           {t('multica.existing', 'Existing Multica agent')}
         </Button>
       </div>
-      {remote ? <MulticaBotPicker api={api} close={close} /> : children}
+      {remote ? (
+        <MulticaBotPicker api={api} avatar={avatar} picture={picture} close={close} />
+      ) : (
+        children
+      )}
     </div>
   )
 }

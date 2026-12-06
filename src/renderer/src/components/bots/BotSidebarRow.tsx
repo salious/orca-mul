@@ -32,6 +32,7 @@ export type BotSidebarRowProps = {
   status: WorktreeStatus | null
   /** Its chat, worker or run stopped on a usage limit while the row is quiet: the corner's tooltip. */
   stopTip?: UsageLimitStopBadgeTip | null
+  onSetUnread?: (unread: boolean) => void
   isUnread: boolean
   isActive: boolean
   dimmed?: boolean
@@ -96,6 +97,7 @@ export function BotSidebarRow({
   hostId,
   status,
   stopTip = null,
+  onSetUnread,
   isUnread,
   isActive,
   expanded,
@@ -233,6 +235,7 @@ export function BotSidebarRow({
       <BotSidebarRowMenuContent
         workspaceId={workspaceId}
         hostId={hostId}
+        onSetUnread={onSetUnread}
         isUnread={isUnread}
         actionsDisabled={actionsDisabled}
         onRename={() => setRenameRequested(true)}

@@ -1,3 +1,4 @@
+import { useMulticaActivity, withRemoteCounts } from './multica/use-multica-activity'
 import { useMulticaBots } from './multica/use-multica-bots'
 import { MulticaBotRows } from './multica/MulticaBotRows'
 import React, { useCallback, useLayoutEffect, useMemo, useRef, useState } from 'react'
@@ -69,9 +70,11 @@ export function SidebarBotsSection({
   const hasRequests = useSharedBotRequests().length > 0
   const bots = useBots()
   const multicaBots = useMulticaBots()
+  const remoteActivity = useMulticaActivity(multicaBots)
   const savedCollapsed = useAppStore((s) => s.collapsedGroups.has(BOTS_GROUP_KEY))
   const toggleCollapsedGroup = useAppStore((s) => s.toggleCollapsedGroup)
   const activeWorkspaceId = useAppStore((s) =>
+    s.activeView === 'multica' ||
     s.activeView === 'tasks' ||
     s.activeView === 'activity' ||
     selectActiveBotGroupRoomId(s) !== null
@@ -148,7 +151,7 @@ export function SidebarBotsSection({
   const searchOpen = search.open
   // Only the saved order can be dragged, as for workspaces.
   const draggable = useAppStore((s) => s.botSidebarView.sortBy === 'manual') && !searchOpen
-  const hasEntries = savedEntries.length > 0
+  const hasEntries = savedEntries.length > 0 || multicaBots.length > 0
   // The first-bot card (whose Skip turns bots off) waits until every host has answered this session
   // with no bot: a list loading or kept from before, a failed read or a homeless bot never offers it.
   const knownNoBot = useKnownNoBot(!hasEntries)
@@ -256,10 +259,8 @@ export function SidebarBotsSection({
             '{{action}}, {{total}} bots, {{attention}} need you, {{unread}} unread, {{working}} working',
             {
               action: collapseLabel,
-              total: preview.total,
-              attention: preview.attention,
-              unread: preview.unread,
-              working: preview.working
+              ...preview,
+              ...withRemoteCounts(preview, multicaBots, remoteActivity)
             }
           ),
           tooltip: collapseLabel,
@@ -308,6 +309,7 @@ export function SidebarBotsSection({
         panel={{
           entries,
           allEntries: savedEntries,
+          remoteBots: multicaBots,
           bots,
           onSelect: search.select,
           onSupersede: search.supersede,
@@ -325,7 +327,7 @@ export function SidebarBotsSection({
             )}
           >
             {/* Shares offered to this account sit first, where each agent will join the list. */}
-            {collapsed ? null : <MulticaBotRows bots={multicaBots} />}
+            {collapsed ? null : <MulticaBotRows bots={multicaBots} activity={remoteActivity} />}
             {collapsed ? null : <SharedBotRequestRows />}
             {/* A room kept after its last bot went still lists, so it can be opened or deleted. */}
             {savedEntries.length > 0 && entries.length === 0 ? (

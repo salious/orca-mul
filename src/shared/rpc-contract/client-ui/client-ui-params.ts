@@ -101,6 +101,7 @@ export const TopLevelViewSchema = lazyZodSchema(() =>
   z
     .enum([
       'terminal',
+      'multica',
       'settings',
       'tasks',
       'activity',

@@ -1,3 +1,5 @@
+import type { MulticaBot } from '../../../../shared/multica/bot-contract'
+import { openMulticaHome } from './multica/multica-home-navigation'
 import { toast } from 'sonner'
 import { translate } from '@/i18n/i18n'
 import { openBotHomeTab } from '@/lib/bot-catalog'
@@ -7,8 +9,14 @@ import type { Bot } from '../../../../shared/bot-types'
 
 /** Opens a bot just created and shows its row; false, with a toast, when its page could not open yet. */
 export async function openCreatedBot(
-  bot: Bot,
-  reveal = () => openBotHomeTab(bot)
+  bot: Bot | MulticaBot,
+  reveal = async () => {
+    if ('workspace' in bot) {
+      openMulticaHome(bot.id)
+      return true
+    }
+    return openBotHomeTab(bot)
+  }
 ): Promise<boolean> {
   const opened = await reveal().catch(() => false)
   if (opened) {

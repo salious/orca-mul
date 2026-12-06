@@ -43,7 +43,7 @@ export function NewBotPictureButton({
   /** Shown in place of the button, e.g. the bot an update goes to, whose picture this dialog can't change. */
   readOnly?: React.ReactNode
   /** The name field, on the picture's row and centred on it. */
-  children: React.ReactNode
+  children?: React.ReactNode
 }): React.JSX.Element {
   const t = useTranslate()
   const readingId = useId()

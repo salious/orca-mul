@@ -34,6 +34,7 @@ export function BotSidebarRowMenuContent({
   workspaceId,
   hostId,
   isUnread,
+  onSetUnread,
   actionsDisabled = false,
   onRename,
   menuItems,
@@ -41,6 +42,7 @@ export function BotSidebarRowMenuContent({
 }: {
   workspaceId: string
   hostId: ExecutionHostId
+  onSetUnread?: (unread: boolean) => void
   isUnread: boolean
   actionsDisabled?: boolean
   onRename: () => void
@@ -49,7 +51,8 @@ export function BotSidebarRowMenuContent({
 }): React.JSX.Element {
   const t = useTranslate()
   const setWorkspaceUnreadByUser = useAppStore((s) => s.setWorkspaceUnreadByUser)
-  const toggleUnread = (): void => setWorkspaceUnreadByUser(workspaceId, !isUnread, hostId)
+  const toggleUnread = (): void =>
+    onSetUnread ? onSetUnread(!isUnread) : setWorkspaceUnreadByUser(workspaceId, !isUnread, hostId)
   return (
     <ContextMenuContent className="w-52">
       <ContextMenuItem disabled={actionsDisabled} onSelect={onRename}>
@@ -61,7 +64,7 @@ export function BotSidebarRowMenuContent({
         {isUnread ? <BellOff className="size-3.5" /> : <Bell className="size-3.5" />}
         {isUnread ? t('bots.row.markRead', 'Mark Read') : t('bots.row.markUnread', 'Mark Unread')}
       </ContextMenuItem>
-      <BotNotificationMuteMenuItem workspaceId={workspaceId} />
+      {!onSetUnread && <BotNotificationMuteMenuItem workspaceId={workspaceId} />}
       {menuFooter}
     </ContextMenuContent>
   )

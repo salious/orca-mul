@@ -311,6 +311,15 @@ export function NewBotDialog({
           {shownOrigin ? <DialogDescription>{shownOrigin}</DialogDescription> : null}
         </DialogHeader>
         <BotSourceChooser
+          avatar={
+            picture.shownUpload ? `data:image/png;base64,${picture.shownUpload}` : picture.avatar
+          }
+          picture={
+            <NewBotPictureButton
+              {...pictureButton}
+              picture={{ ...picture, onColorChange: undefined, onOutfitChange: undefined }}
+            />
+          }
           enabled={!proposal && !fromShare && !takingOver && !offerAcceptance}
           close={() => onOpenChange(false)}
         >

@@ -2,6 +2,7 @@ import { z } from 'zod'
 import { randomUUID } from 'node:crypto'
 import { readFile } from 'node:fs/promises'
 import { inCredentialFileOrder, stageCredentialFile } from '../credentials/credential-file-io'
+import { resetTranscriptView } from './transcript-view'
 import { join } from 'node:path'
 import { getAppEnvironment } from '../../shared/app-lifecycle/app-environment'
 import { getSecretStore } from '../../shared/secure-storage/secret-store'
@@ -13,10 +14,13 @@ import type {
 } from '../../shared/multica/bot-contract'
 import type { MulticaAuth } from './client'
 
+type SavedChat = MulticaItem & { session?: string; reserving?: boolean }
+
 type SavedBot = MulticaBot & {
+  greetingMessageId?: string
   origin: string
   userId: string
-  chats: (MulticaItem & { session?: string })[]
+  chats: SavedChat[]
 }
 type State = { account: (MulticaConnection & { sealed: string }) | null; bots: SavedBot[] }
 function filename(): string {
@@ -51,8 +55,8 @@ function sameAccount(
   return a?.origin === b.origin && a.userId === b.userId
 }
 function summary(bot: SavedBot): MulticaBot {
-  const { id, workspace, agent, name } = bot
-  return { id, workspace, agent, name }
+  const { id, workspace, agent, name, avatar, greetingPending, manualUnread } = bot
+  return { id, workspace, agent, name, avatar, greetingPending, manualUnread }
 }
 export async function directory(): Promise<MulticaDirectory> {
   const { account, bots } = await read()
@@ -67,6 +71,7 @@ export function setAccount(auth: MulticaAuth | null): Promise<void> {
     if (auth && !secrets.isEncryptionAvailable()) {
       throw new Error('Unlock your system credential store to connect.')
     }
+    resetTranscriptView()
     state.account = auth && {
       origin: auth.origin,
       userId: auth.userId,
@@ -113,6 +118,7 @@ export function addBinding(auth: MulticaAuth, fields: Omit<MulticaBot, 'id'>): P
     const id = randomUUID()
     const bot = {
       ...fields,
+      greetingPending: true,
       id,
       chats: [{ id, name: fields.name }],
       origin: auth.origin,
@@ -129,6 +135,16 @@ function findBot(state: State, id: string): SavedBot {
   }
   return bot
 }
+export async function workspaceBindings(
+  connection: MulticaConnection,
+  workspace: string
+): Promise<SavedBot[]> {
+  const { account, bots } = await read()
+  if (!sameAccount(account, connection)) {
+    throw new Error('Multica account changed.')
+  }
+  return bots.filter((bot) => sameAccount(account, bot) && bot.workspace.id === workspace)
+}
 export async function binding(id: string): Promise<SavedBot> {
   return findBot(await read(), id)
 }
@@ -142,6 +158,28 @@ export function refreshAgent(id: string, name: string): Promise<MulticaBot> {
     return summary(bot)
   })
 }
+export function rename(id: string, name: string): Promise<void> {
+  return update((state) => {
+    findBot(state, id).name = z.string().trim().min(1).max(64).parse(name)
+  })
+}
+export function setManualUnread(id: string, unread: boolean): Promise<void> {
+  return update((state) => {
+    findBot(state, id).manualUnread = unread
+  })
+}
+export function finishGreeting(id: string, messageId?: string): Promise<void> {
+  return update((state) => {
+    const bot = findBot(state, id)
+    bot.greetingMessageId = messageId
+    delete bot.greetingPending
+  })
+}
+export function reserveSession(id: string, chatId: string, reserving = true): Promise<void> {
+  return update((state) => {
+    savedChat(findBot(state, id), chatId).reserving = reserving
+  })
+}
 export function unlink(id: string): Promise<void> {
   return update((state) => {
     findBot(state, id)
@@ -151,12 +189,12 @@ export function unlink(id: string): Promise<void> {
 export function newChat(id: string): Promise<MulticaItem> {
   return update((state) => {
     const bot = findBot(state, id)
-    const chat = { id: randomUUID(), name: String(bot.chats.length + 1) }
+    const chat = { id: randomUUID(), name: '' }
     bot.chats.push(chat)
     return chat
   })
 }
-export function savedChat(bot: SavedBot, chatId: string): MulticaItem & { session?: string } {
+export function savedChat(bot: SavedBot, chatId: string): SavedChat {
   const chat = bot.chats.find((entry) => entry.id === chatId)
   if (!chat) {
     throw new Error('This conversation does not belong to this bot.')
@@ -171,6 +209,7 @@ export function saveSession(
 ): Promise<void> {
   return update((state) => {
     const chat = savedChat(findBot(state, id), chatId)
+    delete chat.reserving
     chat.session = session
     chat.name = title
   })
