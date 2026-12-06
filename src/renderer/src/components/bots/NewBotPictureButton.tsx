@@ -1,3 +1,5 @@
+import { DEFAULT_BOT_AVATAR_COLOR } from '../../../../shared/bots/bot-avatar-color'
+import { pictureTintFor } from './avatar-picture-tint'
 // New bot's picture: one tile with a pencil, the name beside it; a click opens the picker in a popover. An image pasted
 // or dropped anywhere in the dialog is taken too, into the dialog's one intake, which the popover's
 // picker shares: a decode outlives the popover, and the newest picture wins across both. The dialog's
@@ -170,5 +172,27 @@ export function NewBotPictureButton({
         </p>
       ) : null}
     </div>
+  )
+}
+
+export function NewBotPictureBand({
+  picture
+}: {
+  picture: NewBotPicture
+}): React.JSX.Element | null {
+  // A mascot's band is its tile color; a picture's is its background's, read when it was taken in.
+  const band = picture.shownUpload
+    ? pictureTintFor(picture.shownUpload)
+    : (picture.color ?? DEFAULT_BOT_AVATAR_COLOR)
+  const bandStyle: React.CSSProperties & { '--new-bot-band': string } = {
+    '--new-bot-band': band ?? DEFAULT_BOT_AVATAR_COLOR
+  }
+
+  return band === null ? null : (
+    <div
+      aria-hidden
+      style={bandStyle}
+      className="pointer-events-none absolute inset-x-0 top-0 -z-10 h-[84px] bg-[linear-gradient(180deg,color-mix(in_srgb,var(--new-bot-band)_46%,transparent),transparent)] dark:bg-[linear-gradient(180deg,color-mix(in_srgb,var(--new-bot-band)_26%,transparent),transparent)]"
+    />
   )
 }

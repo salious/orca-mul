@@ -1,4 +1,28 @@
 {
+  "multica": {
+    "orcaAgent": "Orca 智慧體",
+    "existing": "Multica 現有智慧體",
+    "disconnect": "中斷連線",
+    "workspace": "Multica 工作區",
+    "agent": "Multica 智慧體",
+    "alias": "Bot 名稱",
+    "server": "Multica 伺服器",
+    "token": "個人存取權杖",
+    "create": "建立 Bot",
+    "connect": "連線至 Multica",
+    "you": "你",
+    "message": "訊息",
+    "send": "傳送",
+    "issue": "工作區議題",
+    "previous": "上一頁",
+    "next": "下一頁",
+    "assign": "指派給此 Bot",
+    "chooseIssue": "選擇議題",
+    "unlink": "從 Orca 移除",
+    "openIssue": "查看議題與執行結果",
+    "chat": "對話",
+    "newChat": "新增對話"
+  },
   "agentLaunch": {
     "connectSsh": "連線至此工作區的 SSH 主機，然後再試一次。",
     "sshUnavailable": "此 SSH 主機無法啟動終端工作階段。請在工作區中開啟終端，並在該處啟動代理程式。",

@@ -1,4 +1,28 @@
 {
+  "multica": {
+    "disconnect": "Disconnect",
+    "workspace": "Multica workspace",
+    "agent": "Multica agent",
+    "alias": "Bot name",
+    "server": "Multica server",
+    "token": "Personal access token",
+    "create": "Create bot",
+    "connect": "Connect to Multica",
+    "chat": "Conversation",
+    "newChat": "New conversation",
+    "you": "You",
+    "message": "Message",
+    "send": "Send",
+    "issue": "Workspace issue",
+    "previous": "Previous",
+    "next": "Next",
+    "assign": "Assign to bot",
+    "openIssue": "View issue and run results",
+    "chooseIssue": "Choose an issue",
+    "unlink": "Remove from Orca",
+    "orcaAgent": "Orca agent",
+    "existing": "Existing Multica agent"
+  },
   "queueBatch": {
     "changed": "The queue changed. Check the latest messages and try again.",
     "stopping": "Wait for the agent to stop before sending the queue.",
