@@ -52,7 +52,7 @@ export async function browserLogin(server: string) {
     const me = item.parse(await multicaRequest({ origin, token }, 'me'))
     controller.signal.throwIfAborted()
     await setAccount({ origin, token, userId: me.id, name: me.name })
-    return directory()
+    return await directory()
   } finally {
     if (active === controller) {
       active = undefined
