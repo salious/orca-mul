@@ -2,6 +2,18 @@ import { ipcRenderer } from 'electron'
 import type { MulticaApi } from '../../shared/multica/bot-contract'
 
 export const multicaBotApi: MulticaApi = {
+  timelineView: (bot, chat, open) =>
+    ipcRenderer.invoke('multicaBots:timelineView', bot, chat, open),
+  taskFrames: (bot, chat, task, since) =>
+    ipcRenderer.invoke('multicaBots:taskFrames', bot, chat, task, since),
+  onTimeline(listener) {
+    const receive = (_event: Electron.IpcRendererEvent, event: Parameters<typeof listener>[0]) =>
+      listener(event)
+    ipcRenderer.on('multicaBots:timeline', receive)
+    return () => {
+      ipcRenderer.removeListener('multicaBots:timeline', receive)
+    }
+  },
   onChanged(listener) {
     const changed = (_event: Electron.IpcRendererEvent, id: string) => listener(id)
     ipcRenderer.on('multicaBots:changed', changed)

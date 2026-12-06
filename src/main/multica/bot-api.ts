@@ -20,8 +20,13 @@ import { browserLogin, cancelBrowserLogin } from './browser-login'
 
 import { page, activity, setUnread, markRead, createIssue, commentIssue } from './workspace-actions'
 
+import { taskFrames } from './task-transcript'
+import { captureTaskScope, timelineView } from './transcript-view'
+
 const greetings = new Map<string, Promise<void>>()
-export const multicaBots: Omit<MulticaApi, 'onChanged'> = {
+export const multicaBots: Omit<MulticaApi, 'onChanged' | 'onTimeline'> = {
+  taskFrames,
+  timelineView,
   page,
   activity,
   setUnread,
@@ -91,6 +96,7 @@ export const multicaBots: Omit<MulticaApi, 'onChanged'> = {
     if (!session) {
       return null
     }
+    const remember = captureTaskScope(bot, chatId)
     const row = z
       .object({ task_id: z.uuid().optional(), status: z.string().optional() })
       .parse(
@@ -100,6 +106,7 @@ export const multicaBots: Omit<MulticaApi, 'onChanged'> = {
           bot.workspace.id
         )
       )
+    remember([row.task_id])
     return row.task_id && row.status ? { id: row.task_id, status: row.status } : null
   },
   async stop(id, chat, task) {
@@ -161,7 +168,7 @@ export const multicaBots: Omit<MulticaApi, 'onChanged'> = {
       )
   },
   async send(id, chatId, message, submission) {
-    await sendMessage(id, chatId, message, submission)
+    return sendMessage(id, chatId, message, submission)
   },
   async issues(id, offset) {
     const bot = await binding(id)
@@ -236,7 +243,8 @@ async function sendMessage(id: string, chatId: string, message: string, submissi
     submission === id ? (await binding(id)).name : content.slice(0, 80)
   )
   const bot = await binding(id)
-  return multicaRequest(
+  const remember = captureTaskScope(bot, chatId)
+  const response = await multicaRequest(
     await account(bot),
     `chat/sessions/${session}/messages`,
     bot.workspace.id,
@@ -246,4 +254,15 @@ async function sendMessage(id: string, chatId: string, message: string, submissi
       submission_id: submissionId
     }
   )
+  const receipt = z
+    .object({
+      queued: z.boolean().optional(),
+      message_id: z.uuid().optional(),
+      task_id: z.uuid().optional(),
+      message_task_id: z.string().optional()
+    })
+    .safeParse(response)
+  const accepted = receipt.success ? receipt.data : {}
+  remember([accepted.task_id, accepted.message_task_id])
+  return accepted
 }

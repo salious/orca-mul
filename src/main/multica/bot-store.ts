@@ -2,6 +2,7 @@ import { z } from 'zod'
 import { randomUUID } from 'node:crypto'
 import { readFile } from 'node:fs/promises'
 import { inCredentialFileOrder, stageCredentialFile } from '../credentials/credential-file-io'
+import { resetTranscriptView } from './transcript-view'
 import { join } from 'node:path'
 import { getAppEnvironment } from '../../shared/app-lifecycle/app-environment'
 import { getSecretStore } from '../../shared/secure-storage/secret-store'
@@ -70,6 +71,7 @@ export function setAccount(auth: MulticaAuth | null): Promise<void> {
     if (auth && !secrets.isEncryptionAvailable()) {
       throw new Error('Unlock your system credential store to connect.')
     }
+    resetTranscriptView()
     state.account = auth && {
       origin: auth.origin,
       userId: auth.userId,

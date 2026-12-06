@@ -1,5 +1,6 @@
 import { z } from 'zod'
 import { account, binding, workspaceBindings, savedChat, setManualUnread } from './bot-store'
+import { captureTaskScope } from './transcript-view'
 import { multicaRequest } from './client'
 import type { MulticaConnection, MulticaCursor } from '../../shared/multica/bot-contract'
 
@@ -102,6 +103,7 @@ export async function page(id: string, chatId: string, before?: MulticaCursor) {
   if (!session) {
     return { messages: [] }
   }
+  const remember = captureTaskScope(bot, chatId)
   const query = new URLSearchParams({ limit: '50' })
   if (before) {
     query.set('before_created_at', before.created_at)
@@ -112,6 +114,9 @@ export async function page(id: string, chatId: string, before?: MulticaCursor) {
       messages: z.array(
         z.object({
           id: z.uuid(),
+          task_id: z.uuid().nullish(),
+          failure_reason: z.string().nullish(),
+          message_kind: z.string().optional(),
           role: z.string(),
           content: z.string(),
           created_at: z.string().optional()
@@ -126,5 +131,6 @@ export async function page(id: string, chatId: string, before?: MulticaCursor) {
         bot.workspace.id
       )
     )
+  remember(result.messages.map((row) => row.task_id))
   return { ...result, messages: result.messages.filter((row) => row.id !== bot.greetingMessageId) }
 }

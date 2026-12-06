@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { useMulticaTimeline } from './use-multica-timeline'
 import { createNonSecureContextUuid } from '../../../../../shared/identifiers/non-secure-context-uuid'
 import type { MulticaApi, MulticaPage } from '../../../../../shared/multica/bot-contract'
 import type { NativeChatOlderPageResult } from '../../native-chat/viewport/history/native-chat-pagination'
@@ -24,6 +25,13 @@ export function useMulticaConversation(
 ) {
   const [page, setPage] = useState<MulticaPage>({ messages: [] })
   const [task, setTask] = useState<{ id: string; status: string } | null>(null)
+  const receipts = useRef(new Map<string, string>())
+  const forget = useCallback(() => {
+    receipts.current.clear()
+    setPage({ messages: [] })
+    setTask(null)
+  }, [])
+  const timelines = useMulticaTimeline(api, bot, chat, page.messages, task?.id, forget)
   const [loaded, setLoaded] = useState(false)
   const [error, setError] = useState('')
   const [readError, setReadError] = useState('')
@@ -53,7 +61,18 @@ export function useMulticaConversation(
         if (!current) {
           return
         }
-        setPage((prev) => refreshTail(prev, tail))
+        const messages = tail.messages.map((m) => {
+          const accepted = receipts.current.get(m.id)
+          if (m.task_id) {
+            receipts.current.delete(m.id)
+            return m
+          }
+          if (!accepted) {
+            return m
+          }
+          return { ...m, task_id: accepted }
+        })
+        setPage((prev) => refreshTail(prev, { ...tail, messages }))
         setTask(head)
         setReadError('')
         const latest = tail.messages.at(-1)?.id
@@ -136,7 +155,13 @@ export function useMulticaConversation(
     setError('')
     let accepted = false
     try {
-      await api.send(bot, chat, text, submission.current.id)
+      const receipt = await api.send(bot, chat, text, submission.current.id)
+      if (receipt.message_id && receipt.task_id) {
+        receipts.current.set(receipt.message_id, receipt.message_task_id || receipt.task_id)
+        if (!receipt.queued) {
+          setTask({ id: receipt.task_id, status: 'running' })
+        }
+      }
       submission.current = null
       onSent()
       refresh()
@@ -164,6 +189,7 @@ export function useMulticaConversation(
   }
   return {
     page,
+    timelines,
     task,
     loaded,
     error: error || readError,

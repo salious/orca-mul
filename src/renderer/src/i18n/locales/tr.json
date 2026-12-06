@@ -1,5 +1,9 @@
 {
   "multica": {
+    "hiddenDetails": "Araç ayrıntılarına erişim kısıtlı",
+    "truncatedOutput": "Çıktı çalışma ortamı tarafından kısaltıldı",
+    "unknownOutput": "Çıktının eksiksiz olup olmadığı bilinmiyor",
+    "noResponse": "Görev metin yanıtı olmadan sona erdi",
     "actions": "Bot işlemleri",
     "openHome": "Botu aç",
     "selectHome": "Kenar çubuğundan bir bot seçin.",

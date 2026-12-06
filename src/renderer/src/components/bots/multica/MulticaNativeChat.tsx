@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef } from 'react'
 import { useTranslate } from '@/i18n/use-translate'
 import type { MulticaApi, MulticaBot } from '../../../../../shared/multica/bot-contract'
-import type { NativeChatMessage } from '../../../../../shared/native-chat/native-chat-types'
+import { multicaTranscript } from './multica-transcript'
 import { botFallback } from '../../../../../shared/bots/bot-avatar-fallback'
 import { parseBotAvatar } from '../../../../../shared/bot-avatar'
 import { BOT_MASCOT_URLS } from '../bot-mascots'
@@ -50,15 +50,13 @@ export function MulticaNativeChat({
   const { messageListRef, revealLatest, captureRevealLatest } = useNativeChatRevealLatest()
   const messages = useMemo(
     () =>
-      data.page.messages.map((row, index): NativeChatMessage => ({
-        transcriptOrder: index,
-        id: row.id,
-        role: row.role === 'user' || row.role === 'assistant' ? row.role : 'system',
-        blocks: [{ type: 'text', text: row.content }],
-        timestamp: row.created_at ? Date.parse(row.created_at) : null,
-        source: 'transcript'
-      })),
-    [data.page.messages]
+      multicaTranscript(data.page.messages, data.timelines, data.task?.id, {
+        hidden: t('multica.hiddenDetails', 'Tool details are restricted'),
+        truncated: t('multica.truncatedOutput', 'Output truncated by the runtime'),
+        unknown: t('multica.unknownOutput', 'Output completeness unknown'),
+        noResponse: t('multica.noResponse', 'Task finished without a text reply')
+      }),
+    [data.page.messages, data.timelines, data.task?.id, t]
   )
   const working = Boolean(data.task)
   const session: NativeChatLiveSession = {

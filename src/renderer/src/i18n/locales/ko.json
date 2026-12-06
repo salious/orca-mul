@@ -1,5 +1,9 @@
 {
   "multica": {
+    "hiddenDetails": "도구 세부 정보에 대한 접근이 제한됩니다",
+    "truncatedOutput": "실행 환경에서 출력을 잘랐습니다",
+    "unknownOutput": "출력이 완전한지 확인할 수 없습니다",
+    "noResponse": "텍스트 응답 없이 작업이 끝났습니다",
     "actions": "봇 작업",
     "openHome": "봇 열기",
     "selectHome": "사이드바에서 봇을 선택하세요.",

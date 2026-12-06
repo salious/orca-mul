@@ -2,6 +2,8 @@ import { MAX_BOT_AVATAR_BYTES, isBotAvatarImage } from '../../shared/bot-avatar'
 import { BrowserWindow, ipcMain } from 'electron'
 import { z } from 'zod'
 import type { MulticaApi } from '../../shared/multica/bot-contract'
+import { MulticaHttpError } from '../multica/client'
+import { onTranscriptReset, resetTranscriptView } from '../multica/transcript-view'
 import { syncWorkspaceEvents } from '../multica/workspace-events'
 import {
   getTrustedUIRendererWebContents,
@@ -19,11 +21,23 @@ function register<T extends unknown[], R>(
     if (!isTrustedUIRendererMainFrame(event)) {
       throw new Error('Desktop window required.')
     }
-    return handle(...argumentsSchema().parse(raw))
+    return handle(...argumentsSchema().parse(raw)).catch((error: unknown) => {
+      if (
+        (method === 'page' || method === 'pending') &&
+        error instanceof MulticaHttpError &&
+        [401, 403, 404].includes(error.status) &&
+        typeof raw[0] === 'string' &&
+        typeof raw[1] === 'string'
+      ) {
+        resetTranscriptView(raw[0], raw[1])
+      }
+      throw error
+    })
   })
 }
 
 export function registerMulticaBotHandlers(): void {
+  onTranscriptReset((event) => sendToTrustedUIRenderer('multicaBots:timeline', event))
   const connection = () => z.object({ origin: z.string(), userId: z.uuid(), name: z.string() })
   const id = () => z.tuple([z.uuid()])
   const ids = () => z.tuple([z.uuid(), z.uuid()])
@@ -42,9 +56,21 @@ export function registerMulticaBotHandlers(): void {
   )
   register('cancelLogin', () => z.tuple([]), multicaBots.cancelLogin)
   const refreshDirectory = () =>
-    syncWorkspaceEvents(multicaBots.directory, (id) =>
-      sendToTrustedUIRenderer('multicaBots:changed', id)
+    syncWorkspaceEvents(
+      multicaBots.directory,
+      (id) => sendToTrustedUIRenderer('multicaBots:changed', id),
+      (event) => sendToTrustedUIRenderer('multicaBots:timeline', event)
     )
+  register(
+    'timelineView',
+    () => z.tuple([z.uuid(), z.uuid(), z.boolean()]),
+    multicaBots.timelineView
+  )
+  register(
+    'taskFrames',
+    () => z.tuple([z.uuid(), z.uuid(), z.uuid(), z.number().int().nonnegative().optional()]),
+    multicaBots.taskFrames
+  )
   register('directory', () => z.tuple([]), refreshDirectory)
   register('activity', () => z.tuple([connection(), z.uuid()]), multicaBots.activity)
   register('setUnread', () => z.tuple([z.uuid(), z.boolean()]), multicaBots.setUnread)

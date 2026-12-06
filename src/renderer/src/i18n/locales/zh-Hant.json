@@ -1,5 +1,9 @@
 {
   "multica": {
+    "hiddenDetails": "工具詳情受限",
+    "truncatedOutput": "執行階段已截斷輸出",
+    "unknownOutput": "無法確認輸出是否完整",
+    "noResponse": "任務已結束，沒有文字回覆",
     "actions": "Bot 操作",
     "openHome": "開啟 Bot",
     "selectHome": "請在側欄選擇 Bot。",

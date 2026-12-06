@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto'
 import { createServer } from 'node:http'
+import type { MulticaTaskFrame } from '../../../src/shared/multica/bot-contract'
 import { expect } from '@stablyai/playwright-test'
 import { WebSocketServer } from 'ws'
 import { createRestartSession } from '../desktop/electron-fixtures/orca-restart'
@@ -30,8 +31,11 @@ test(
     let assigned = ''
     let created = 0
     let exchanges = 0
+    const frames: MulticaTaskFrame[] = []
+    let restricted = false
+    const cursors: (string | null)[] = []
     const submissions = new Set<string>()
-    const messages: { id: string; role: string; content: string }[] = []
+    const messages: { id: string; role: string; content: string; task_id?: string }[] = []
     const server = createServer(async (req, res) => {
       const url = new URL(req.url!, 'http://localhost')
       if (url.pathname === '/login') {
@@ -105,23 +109,45 @@ test(
       if (path === `${chat}/messages`) {
         if (req.method === 'POST' && !submissions.has(body.submission_id)) {
           submissions.add(body.submission_id)
-          messages.push(
-            {
-              id: randomUUID(),
-              role: 'user',
-              content: body.content
-            },
-            {
-              id: randomUUID(),
-              role: 'assistant',
-              content: messages.length ? 'Remote reply' : 'Welcome from Harbor'
-            }
-          )
-          running = messages.length > 2
+          running = messages.length > 0
+          const input = {
+            id: randomUUID(),
+            role: 'user',
+            content: body.content,
+            task_id: running ? task : undefined
+          }
+          messages.push(input)
+          if (!running) {
+            messages.push({ id: randomUUID(), role: 'assistant', content: 'Welcome from Harbor' })
+          }
+          return json({ message_id: input.id, task_id: input.task_id })
         }
-        return json(req.method === 'POST' ? { message_id: messages.at(-2)?.id } : messages)
+        return json(messages)
+      }
+      if (path === `tasks/${task}/messages`) {
+        const since = url.searchParams.get('since')
+        cursors.push(since)
+        const rows = frames.filter((f) => since === null || f.seq > Number(since))
+        return json(
+          rows.map((f) =>
+            restricted && f.type.startsWith('tool_')
+              ? {
+                  ...f,
+                  details_hidden: true,
+                  input: { path: 'restricted-fixture' },
+                  output: 'restricted-fixture'
+                }
+              : f
+          )
+        )
       }
       if (path === `tasks/${task}/cancel`) {
+        messages.push({
+          id: randomUUID(),
+          role: 'assistant',
+          content: 'Remote reply',
+          task_id: task
+        })
         running = false
         return json({})
       }
@@ -200,12 +226,65 @@ test(
       await expect(page.getByRole('button', { name: 'Remove from Orca' })).toHaveCount(0)
       await editor.fill('Fixture request')
       await editor.press('Enter')
-      await expect(page.getByText('Remote reply', { exact: true })).toBeVisible()
       const transcript = nativeChat.locator('[data-native-chat-transcript-column]')
-      await expect(transcript).toContainText(/Welcome from Harbor.*Fixture request.*Remote reply/s)
-      await expect(transcript).not.toContainText('Please introduce yourself briefly')
+      await expect.poll(() => cursors.length).toBeGreaterThan(0)
+      await expect.poll(() => authorizedSocket).toBe(true)
+      const push = (frame: MulticaTaskFrame) => {
+        for (const socket of sockets.clients) {
+          socket.send(JSON.stringify({ type: 'task:message', payload: frame }))
+        }
+      }
+      frames.push({ task_id: task, seq: 1, type: 'text', content: 'Checking the workspace.' })
+      push(frames[0])
+      await expect(transcript.getByText('Checking the workspace.', { exact: true })).toBeVisible()
+      frames.push(
+        {
+          task_id: task,
+          seq: 2,
+          type: 'tool_use',
+          call_id: 'first',
+          tool: 'Read',
+          input: { file_path: 'first.md' }
+        },
+        {
+          task_id: task,
+          seq: 3,
+          type: 'tool_use',
+          call_id: 'second',
+          tool: 'Read',
+          input: { file_path: 'second.md' }
+        }
+      )
+      push(frames[2])
+      await expect.poll(() => cursors.includes('1')).toBe(true)
+      const tools = transcript.locator('[data-native-chat-tool-run-state]').first()
+      await expect(tools).toBeVisible()
+      await tools.click()
+      await expect(tools).toHaveAttribute('aria-expanded', 'true')
+      await page.screenshot({ path: testInfo.outputPath('multica-tool-calls.png') })
+      for (const socket of sockets.clients) {
+        socket.terminate()
+      }
+      frames.push(
+        { task_id: task, seq: 4, type: 'tool_result', call_id: 'second', output: 'second result' },
+        {
+          task_id: task,
+          seq: 5,
+          type: 'tool_result',
+          call_id: 'first',
+          output: 'first result',
+          output_truncated: true
+        },
+        { task_id: task, seq: 6, type: 'text', content: 'Partial answer' }
+      )
+      await expect(transcript.getByText('Partial answer', { exact: true })).toBeVisible()
+      push(frames[5])
       await nativeChat.getByRole('button', { name: /stop/i }).first().click()
       await expect.poll(() => running).toBe(false)
+      await expect(transcript.getByText('Remote reply', { exact: true })).toHaveCount(1)
+      await expect(transcript.getByText('Partial answer', { exact: true })).toHaveCount(0)
+      await expect(transcript).toContainText(/Welcome from Harbor.*Fixture request.*Remote reply/s)
+      await expect(transcript).not.toContainText('Please introduce yourself briefly')
       await page.getByRole('button', { name: 'Bot actions' }).click()
       await page.getByRole('menuitem', { name: 'Choose an issue' }).click()
       await page.getByRole('textbox', { name: 'Issue title or comment' }).fill('From Orca')
@@ -272,6 +351,33 @@ test(
         .first()
         .click()
       await expect(page.getByText('Remote reply', { exact: true })).toBeVisible()
+      await expect(page.locator('[data-native-chat-tool-run-state]').first()).toBeVisible()
+      const home = await page.locator('[data-multica-chat]').getAttribute('data-multica-chat')
+      if (!home) {
+        throw new Error('Home did not restore its chat')
+      }
+      const beforeRestriction = cursors.length
+      restricted = true
+      for (const socket of sockets.clients) {
+        socket.send(JSON.stringify({ type: 'agent:status', payload: { agent } }))
+      }
+      await expect.poll(() => cursors.length).toBeGreaterThan(beforeRestriction)
+      const visible = await page.evaluate(
+        async ({ home, task, other }) => {
+          const api = window.api.multicaBots!
+          return {
+            rows: await api.taskFrames(home, home, task),
+            unrelated: await api.taskFrames(home, home, other),
+            otherChat: await api.taskFrames(home, other, task)
+          }
+        },
+        { home, task, other: randomUUID() }
+      )
+      expect(visible.unrelated).toBeNull()
+      expect(visible.otherChat).toBeNull()
+      expect(visible.rows?.filter((f) => f.type.startsWith('tool_'))).toHaveLength(4)
+      expect(JSON.stringify(visible)).not.toContain('restricted-fixture')
+      expect(JSON.stringify(visible)).not.toContain('first.md')
       expect([exchanges, created, submissions.size]).toEqual([1, 1, 2])
     } finally {
       await restart.dispose(electronApp)

@@ -1,5 +1,9 @@
 {
   "multica": {
+    "hiddenDetails": "Tooldetails sind eingeschränkt",
+    "truncatedOutput": "Ausgabe von der Laufzeitumgebung gekürzt",
+    "unknownOutput": "Vollständigkeit der Ausgabe unbekannt",
+    "noResponse": "Aufgabe ohne Textantwort beendet",
     "actions": "Bot-Aktionen",
     "openHome": "Bot öffnen",
     "selectHome": "Wähle einen Bot in der Seitenleiste.",

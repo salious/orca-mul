@@ -1,5 +1,9 @@
 {
   "multica": {
+    "hiddenDetails": "Les détails de l’outil sont restreints",
+    "truncatedOutput": "Sortie tronquée par l’environnement d’exécution",
+    "unknownOutput": "Impossible de confirmer que la sortie est complète",
+    "noResponse": "Tâche terminée sans réponse textuelle",
     "actions": "Actions du bot",
     "openHome": "Ouvrir le bot",
     "selectHome": "Sélectionnez un bot dans la barre latérale.",

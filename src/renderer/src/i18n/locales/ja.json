@@ -1,5 +1,9 @@
 {
   "multica": {
+    "hiddenDetails": "ツールの詳細は表示が制限されています",
+    "truncatedOutput": "実行環境で出力が切り詰められました",
+    "unknownOutput": "出力が完全かどうかは不明です",
+    "noResponse": "テキストの応答がないままタスクが終了しました",
     "actions": "Bot の操作",
     "openHome": "Bot を開く",
     "selectHome": "サイドバーで Bot を選択してください。",
